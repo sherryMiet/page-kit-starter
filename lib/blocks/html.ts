@@ -20,7 +20,7 @@ const ALLOWED_TAGS = new Set<string>(RESTRICTED_HTML_TAGS);
 
 /** Matches comments, script/style elements (with content), and lone tags. */
 const HTML_TOKEN_PATTERN =
-  /<!--[\s\S]*?(?:-->|$)|<(script|style)\b[^>]*>[\s\S]*?(?:<\/\1\s*>|$)|<\/?([a-zA-Z][a-zA-Z0-9-]*)((?:"[^"]*"|'[^']*'|[^"'>])*)>/g;
+  /<!--[\s\S]*?(?:-->|$)|<(script|style)\b[^>]*>[\s\S]*?(?:<\/\1\s*>|$)|<\/?([a-z][a-z0-9-]*)((?:"[^"]*"|'[^']*'|[^"'>])*)>/gi;
 
 const HREF_PATTERN = /href\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i;
 
@@ -36,41 +36,54 @@ function escapeAttribute(value: string): string {
   return value.replaceAll("&", "&amp;").replaceAll('"', "&quot;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
 }
 
+const ESCAPED_CHARACTERS: Record<string, string> = { "&amp;": "&", "&quot;": '"', "&lt;": "<", "&gt;": ">" };
+
+/**
+ * Exact inverse of escapeAttribute, so an already escaped href is not escaped
+ * twice. Any other entity stays as written and ends up as literal text.
+ */
+function unescapeAttribute(value: string): string {
+  return value.replace(/&(?:amp|quot|lt|gt);/g, (entity) => ESCAPED_CHARACTERS[entity]);
+}
+
+/** Write one allowed tag from scratch; nothing from the source is copied except a safe href. */
+function buildTag(name: string, closing: boolean, attrs: string): string {
+  if (closing) return `</${name}>`;
+  if (name === "a") {
+    const match = attrs.match(HREF_PATTERN);
+    const rawHref = match?.[1] ?? match?.[2] ?? match?.[3];
+    const href = rawHref === undefined ? undefined : unescapeAttribute(rawHref);
+    if (href !== undefined && !hasDangerousScheme(href)) {
+      return `<a href="${escapeAttribute(href)}">`;
+    }
+  }
+  return `<${name}>`;
+}
+
 /**
  * Reduce `html` to the restricted whitelist:
  * - comments and <script>/<style> elements are removed together with their content;
  * - tags outside the whitelist lose their markup but keep their text content;
  * - <a> keeps only a safe `href` (javascript:/data:/vbscript: are dropped);
- * - every other whitelisted tag keeps no attributes at all.
+ * - every other whitelisted tag keeps no attributes at all;
+ * - any other `<` becomes text (`&lt;`).
+ *
+ * Every tag in the result was written by buildTag, and cleaning the result
+ * again returns it unchanged.
  */
 export function sanitizeRestrictedHtml(html: string): string {
-  return html.replace(HTML_TOKEN_PATTERN, (token, rawBlock, tagName: string | undefined, attrs: string | undefined) => {
-    // Comment or <script>/<style> element: drop entirely, content included.
-    if (tagName === undefined) {
-      return "";
+  let result = "";
+  let last = 0;
+  for (const match of html.matchAll(HTML_TOKEN_PATTERN)) {
+    result += html.slice(last, match.index).replaceAll("<", "&lt;");
+    last = match.index + match[0].length;
+    // No name: a comment or <script>/<style> element.
+    const name = match[2]?.toLowerCase();
+    if (name !== undefined && ALLOWED_TAGS.has(name)) {
+      result += buildTag(name, match[0].startsWith("</"), match[3]);
     }
-
-    const name = tagName.toLowerCase();
-    if (!ALLOWED_TAGS.has(name)) {
-      // Unknown tag: remove the markup, keep surrounding text content.
-      return "";
-    }
-
-    if (token.startsWith("</")) {
-      return `</${name}>`;
-    }
-
-    if (name === "a") {
-      const match = (attrs ?? "").match(HREF_PATTERN);
-      const href = match?.[1] ?? match?.[2] ?? match?.[3];
-      if (href !== undefined && !hasDangerousScheme(href)) {
-        return `<a href="${escapeAttribute(href)}">`;
-      }
-      return "<a>";
-    }
-
-    return `<${name}>`;
-  });
+  }
+  return result + html.slice(last).replaceAll("<", "&lt;");
 }
 
 /**
