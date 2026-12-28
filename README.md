@@ -96,6 +96,24 @@ date: "2026-01-01"
 ---
 ```
 
+Colors, fonts and the radius in `content/theme.json` must each be one plain CSS
+value. Hex colors, color names, `rgb()`, `oklch()`, `var()`, `calc()` and your own
+font names all keep working. A value the site can't use is replaced with this
+template's default, so the site may look different after the update. This applies
+to values that contain any of these:
+
+- `;` `:` `{` `}` `<` `>` `@`, `\`, or `!` other than `!important`
+- a CSS comment
+- a quote or bracket that is never closed
+- `url()` or another function that isn't for colors or sizes
+
+To check, run `npm run build` after updating and look for lines like this. The
+build does not stop:
+
+```
+[content] content/theme.json — colors.light.primary: not a plain CSS value, using the default
+```
+
 ## License
 
 MIT — open source and free to use.

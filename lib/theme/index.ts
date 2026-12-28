@@ -1,4 +1,5 @@
 import type { ColorSet, Theme } from "../schemas";
+import { DEFAULT_THEME, isPlainCssValue } from "./values";
 
 /**
  * The theme engine. Turns the structured `theme.json` tokens into the CSS
@@ -24,23 +25,41 @@ const COLOR_VARS: Record<keyof ColorSet, string> = {
   accentForeground: "--color-accent-foreground",
 };
 
-function colorBlock(colors: ColorSet): string {
+const warned = new Set<string>();
+
+/** The value itself, or the default (with one build warning) when it is not a plain CSS value. */
+function checked(setting: string, value: string, fallback: string): string {
+  if (isPlainCssValue(value)) return value;
+  if (!warned.has(setting)) {
+    warned.add(setting);
+    console.warn(`[content] content/theme.json — ${setting}: not a plain CSS value, using the default`);
+  }
+  return fallback;
+}
+
+function colorBlock(theme: Theme, mode: "light" | "dark"): string {
   return (Object.keys(COLOR_VARS) as (keyof ColorSet)[])
-    .map((key) => `  ${COLOR_VARS[key]}: ${colors[key]};`)
+    .map((key) => {
+      const value = checked(`colors.${mode}.${key}`, theme.colors[mode][key], DEFAULT_THEME.colors[mode][key]);
+      return `  ${COLOR_VARS[key]}: ${value};`;
+    })
     .join("\n");
 }
 
-/** Build the global CSS injected once in the root layout. */
+/**
+ * Build the global CSS injected once in the root layout. Setting names come
+ * from this file, never from the content.
+ */
 export function generateThemeCss(theme: Theme): string {
   return `:root {
-${colorBlock(theme.colors.light)}
-  --radius: ${theme.radius};
-  --font-sans: ${theme.fonts.sans};
-  --font-heading: ${theme.fonts.heading};
+${colorBlock(theme, "light")}
+  --radius: ${checked("radius", theme.radius, DEFAULT_THEME.radius)};
+  --font-sans: ${checked("fonts.sans", theme.fonts.sans, DEFAULT_THEME.fonts.sans)};
+  --font-heading: ${checked("fonts.heading", theme.fonts.heading, DEFAULT_THEME.fonts.heading)};
 }
 
 .dark {
-${colorBlock(theme.colors.dark)}
+${colorBlock(theme, "dark")}
 }`;
 }
 
