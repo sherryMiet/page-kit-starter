@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { DEFAULT_THEME, isPlainCssValue } from "../lib/theme/values.ts";
+import { DEFAULT_THEME, isPlainCssValue, isPlainImageUrl } from "../lib/theme/values.ts";
 
 const FONTS = [
   "system-ui, sans-serif", "Georgia, serif", "ui-monospace, monospace", "-apple-system, 'Segoe UI', Roboto",
@@ -31,5 +31,15 @@ test("the default values are plain values themselves", () => {
   const { radius, fonts, colors } = DEFAULT_THEME;
   for (const value of [radius, ...Object.values(fonts), ...Object.values(colors.light), ...Object.values(colors.dark)]) {
     assert.equal(isPlainCssValue(value), true, value);
+  }
+});
+
+test("a section background accepts uploaded images, web addresses and data addresses", () => {
+  for (const src of [
+    "/assets/photo-1a2b3c4d.png", "/assets/weebly/bg.jpg", "/圖片.png", "photo.png", "https://example.com/a.jpg", "//cdn.example.com/a.webp",
+    "https://example.com/a%20b.png?w=1600&fit=crop,top;x#y", " /a.png ", "data:image/png;base64,iVBORw0KGgo=", '"/a (1).png"', "'/a b.png'", "",
+  ]) assert.equal(isPlainImageUrl(src), true, src);
+  for (const src of ["/a b.png", "/a(1).png", "/a.png)", '/a".png', "/a'.png", "/a\\.png", '"/a.png', '"/a.png" x', "/a.png\n/b.png"]) {
+    assert.equal(isPlainImageUrl(src), false, src);
   }
 });

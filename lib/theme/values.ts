@@ -70,3 +70,12 @@ export function isPlainCssValue(value: string): boolean {
   }
   return depth === 0;
 }
+
+/**
+ * Whether `src` can be written inside `url()`: a path, web address or data
+ * address, as it is or in quotes. Anything with a space, bracket or quote in
+ * it never showed an image there.
+ */
+export function isPlainImageUrl(src: string): boolean {
+  return /^\s*(?:[^\s"'()\\\x00-\x1f\x7f]*|"[^"\\\n\r\f]*"|'[^'\\\n\r\f]*')\s*$/.test(src);
+}

@@ -107,11 +107,16 @@ to values that contain any of these:
 - a quote or bracket that is never closed
 - `url()` or another function that isn't for colors or sizes
 
-To check, run `npm run build` after updating and look for lines like this. The
-build does not stop:
+The same goes for a section's background color. A background image must be one
+path or web address; without quotes around it, it can't contain spaces, quotes,
+brackets or `\`. A section value the site can't use is left out.
+
+To check, run `npm run build` after updating and look for lines like these.
+The build does not stop:
 
 ```
 [content] content/theme.json — colors.light.primary: not a plain CSS value, using the default
+[blocks] background.imageSrc is not a plain value, leaving it out (id=hero, page=landing)
 ```
 
 ## License

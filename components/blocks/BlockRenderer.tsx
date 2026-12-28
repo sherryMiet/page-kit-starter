@@ -77,7 +77,7 @@ function renderNode(node: BlockNode, pageSlug: string, warned: Set<string>): Rea
 
   if (allowedChildren === undefined) {
     // Known content block: leaf, no children to render.
-    return <Component key={node.id} node={cleanNode} />;
+    return <Component key={node.id} node={cleanNode} pageSlug={pageSlug} />;
   }
 
   const renderedChildren = node.children
@@ -93,7 +93,7 @@ function renderNode(node: BlockNode, pageSlug: string, warned: Set<string>): Rea
     .filter((el) => el !== null);
 
   return (
-    <Component key={node.id} node={cleanNode}>
+    <Component key={node.id} node={cleanNode} pageSlug={pageSlug}>
       {renderedChildren}
     </Component>
   );
