@@ -78,8 +78,8 @@ Reorder, remove, or duplicate sections by editing the array — no code.
 
 ## Updating an existing site
 
-Post front matter must be YAML. If any post uses another format, the build stops
-and lists every file to change. Before you update a site that is already built
+Post front matter must be YAML. If any post uses another format or has a YAML
+mistake, the build stops and lists every file to change. Before you update a site that is already built
 from this template, check the first line of each post:
 
 ```bash
