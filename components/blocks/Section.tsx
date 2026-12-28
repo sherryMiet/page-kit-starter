@@ -1,4 +1,4 @@
-import { isPlainCssValue, isPlainImageUrl } from "@/lib/theme/values";
+import { isPlainImageUrl, plainCssValue } from "@/lib/theme/values";
 import { cn } from "@/lib/utils";
 import type { BlockComponentProps } from "./registry";
 
@@ -9,14 +9,16 @@ const paddingClasses: Record<string, string> = {
   lg: "py-24",
 };
 
-/** The value itself, or none (with a build warning) when it can't be written as one plain style value. */
+/** The value to write, or none (with a build warning) when it can't be written as one plain style value. */
 function checked(
   value: string | undefined,
-  isPlain: (value: string) => boolean,
+  toPlain: (value: string) => string | undefined,
   setting: string,
   where: string,
 ): string | undefined {
-  if (!value || isPlain(value)) return value;
+  if (!value) return value;
+  const plain = toPlain(value);
+  if (plain !== undefined) return plain;
   console.warn(`[blocks] ${setting} is not a plain value, leaving it out (${where})`);
   return undefined;
 }
@@ -24,8 +26,13 @@ function checked(
 export function Section({ node, pageSlug, children }: BlockComponentProps) {
   const background = node.props.background as { color?: string; imageSrc?: string } | undefined;
   const where = `id=${node.id}, page=${pageSlug}`;
-  const color = checked(background?.color, isPlainCssValue, "background.color", where);
-  const imageSrc = checked(background?.imageSrc, isPlainImageUrl, "background.imageSrc", where);
+  const color = checked(background?.color, plainCssValue, "background.color", where);
+  const imageSrc = checked(
+    background?.imageSrc,
+    (src) => (isPlainImageUrl(src) ? src : undefined),
+    "background.imageSrc",
+    where,
+  );
   const padding = (node.props.padding as string | undefined) ?? "md";
   const width = (node.props.width as string | undefined) ?? "contained";
 

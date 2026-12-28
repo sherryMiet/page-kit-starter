@@ -102,7 +102,8 @@ font names all keep working. A value the site can't use is replaced with this
 template's default, so the site may look different after the update. This applies
 to values that contain any of these:
 
-- `;` `:` `{` `}` `<` `>` `@`, `\`, or `!` other than `!important`
+- `;`, except a single one at the end, which is dropped (`#fff;` becomes `#fff`)
+- `:` `{` `}` `<` `>` `@`, `\`, or `!` other than `!important`
 - a CSS comment
 - a quote or bracket that is never closed
 - `url()` or another function that isn't for colors or sizes

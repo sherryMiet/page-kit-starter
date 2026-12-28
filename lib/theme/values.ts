@@ -72,6 +72,16 @@ export function isPlainCssValue(value: string): boolean {
 }
 
 /**
+ * The text to write to the page for one CSS value, or undefined when it is not
+ * plain. A single semicolon at the end is dropped; other values stay as written.
+ */
+export function plainCssValue(value: string): string | undefined {
+  const text = value.replace(/;\s*$/, "");
+  if (text !== value && text.trim() === "") return undefined;
+  return isPlainCssValue(text) ? text : undefined;
+}
+
+/**
  * Whether `src` can be written inside `url()`: a path, web address or data
  * address, as it is or in quotes. Anything with a space, bracket or quote in
  * it never showed an image there.

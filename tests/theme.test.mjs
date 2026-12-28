@@ -1,7 +1,14 @@
 import assert from "node:assert/strict";
+import { registerHooks } from "node:module";
 import test from "node:test";
 
-import { DEFAULT_THEME, isPlainCssValue, isPlainImageUrl } from "../lib/theme/values.ts";
+import { DEFAULT_THEME, isPlainCssValue, isPlainImageUrl, plainCssValue } from "../lib/theme/values.ts";
+
+// The site's own imports leave out ".ts", which Node does not look for.
+registerHooks({
+  resolve: (name, context, next) => next(name === "./values" ? "./values.ts" : name, context),
+});
+const { generateThemeCss } = await import("../lib/theme/index.ts");
 
 const FONTS = [
   "system-ui, sans-serif", "Georgia, serif", "ui-monospace, monospace", "-apple-system, 'Segoe UI', Roboto",
@@ -42,4 +49,41 @@ test("a section background accepts uploaded images, web addresses and data addre
   for (const src of ["/a b.png", "/a(1).png", "/a.png)", '/a".png', "/a'.png", "/a\\.png", '"/a.png', '"/a.png" x', "/a.png\n/b.png"]) {
     assert.equal(isPlainImageUrl(src), false, src);
   }
+});
+
+test("a single semicolon at the end is dropped", () => {
+  for (const [value, expected] of [
+    ["#fff;", "#fff"], ["red !important; ", "red !important"], ["rgb(0 0 0 / 50%);\n", "rgb(0 0 0 / 50%)"],
+    ["1rem;", "1rem"], ["'Segoe UI', serif;", "'Segoe UI', serif"], ["#fff ;", "#fff "],
+  ]) assert.equal(plainCssValue(value), expected, JSON.stringify(value));
+});
+
+test("any other semicolon is still not a plain value", () => {
+  for (const value of [";", " ; ", "#fff;;", "#fff; ;", ";#fff", "red; blue", "red; blue;", "'Segoe;", "url(a.png);"]) {
+    assert.equal(plainCssValue(value), undefined, JSON.stringify(value));
+  }
+});
+
+test("a value without a semicolon at the end is kept exactly as written", () => {
+  for (const value of [...FONTS, ...COLORS, ...RADII, ...HALF_TYPED, " #fff "]) assert.equal(plainCssValue(value), value);
+});
+
+test("the theme CSS has the value without its semicolon, and no warning", (t) => {
+  const warn = t.mock.method(console, "warn", () => {});
+  const theme = { ...DEFAULT_THEME, radius: "2rem" };
+  const expected = generateThemeCss(theme);
+  const add = (colors) => Object.fromEntries(Object.entries(colors).map(([key, value]) => [key, `${value}; `]));
+  const css = generateThemeCss({
+    ...theme,
+    radius: `${theme.radius};`,
+    fonts: add(theme.fonts),
+    colors: { light: add(theme.colors.light), dark: add(theme.colors.dark) },
+  });
+  assert.equal(css, expected);
+  assert.doesNotMatch(css, /;\s*;/);
+  assert.equal(warn.mock.callCount(), 0);
+
+  const fallback = generateThemeCss({ ...theme, radius: "2rem;;" });
+  assert.match(fallback, new RegExp(`--radius: ${DEFAULT_THEME.radius};`));
+  assert.equal(warn.mock.callCount(), 1);
 });

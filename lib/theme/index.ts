@@ -1,5 +1,5 @@
 import type { ColorSet, Theme } from "../schemas";
-import { DEFAULT_THEME, isPlainCssValue } from "./values";
+import { DEFAULT_THEME, plainCssValue } from "./values";
 
 /**
  * The theme engine. Turns the structured `theme.json` tokens into the CSS
@@ -27,9 +27,10 @@ const COLOR_VARS: Record<keyof ColorSet, string> = {
 
 const warned = new Set<string>();
 
-/** The value itself, or the default (with one build warning) when it is not a plain CSS value. */
+/** The value to write, or the default (with one build warning) when it is not a plain CSS value. */
 function checked(setting: string, value: string, fallback: string): string {
-  if (isPlainCssValue(value)) return value;
+  const plain = plainCssValue(value);
+  if (plain !== undefined) return plain;
   if (!warned.has(setting)) {
     warned.add(setting);
     console.warn(`[content] content/theme.json — ${setting}: not a plain CSS value, using the default`);
