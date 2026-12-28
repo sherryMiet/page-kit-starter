@@ -1,0 +1,13 @@
+{
+  "homeSlug": null,
+  "entries": [
+    {
+      "slug": "about",
+      "parentSlug": "team"
+    },
+    {
+      "slug": "team",
+      "parentSlug": "about"
+    }
+  ]
+}

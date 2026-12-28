@@ -118,7 +118,41 @@ export type ThemeContent = z.infer<typeof themeSchema>;
 /* navigation.json                                                     */
 /* ------------------------------------------------------------------ */
 
+/**
+ * Editor organization only. Entries are ordered among siblings; neither the
+ * parent relationship nor the home marker rewrites public routes or links.
+ */
+export const pageTreeSchema = z.object({
+  homeSlug: z.string().regex(/^[a-z0-9][a-z0-9-]*$/).nullable(),
+  entries: z.array(z.object({
+    slug: z.string().regex(/^[a-z0-9][a-z0-9-]*$/),
+    parentSlug: z.string().regex(/^[a-z0-9][a-z0-9-]*$/).nullable()
+  }).strict())
+}).strict().superRefine((tree, context) => {
+  const parents = new Map(tree.entries.map((entry) => [entry.slug, entry.parentSlug]));
+  if (parents.size !== tree.entries.length) {
+    context.addIssue({ code: z.ZodIssueCode.custom, path: ["entries"], message: "Page slugs must be unique." });
+  }
+  for (const [index, entry] of tree.entries.entries()) {
+    const seen = new Set<string>([entry.slug]);
+    let parent = entry.parentSlug;
+    while (parent !== null) {
+      if (!parents.has(parent) || seen.has(parent)) {
+        context.addIssue({ code: z.ZodIssueCode.custom, path: ["entries", index, "parentSlug"], message: "Invalid or cyclic page parent." });
+        break;
+      }
+      seen.add(parent);
+      parent = parents.get(parent) ?? null;
+    }
+  }
+  if (tree.homeSlug !== null && (!parents.has(tree.homeSlug) || parents.get(tree.homeSlug) !== null)) {
+    context.addIssue({ code: z.ZodIssueCode.custom, path: ["homeSlug"], message: "The home page must be a root entry." });
+  }
+});
+export type PageTree = z.infer<typeof pageTreeSchema>;
+
 export const navigationSchema = z.object({
+  pageTree: pageTreeSchema.optional(),
   schemaVersion: z.string().optional(),
   header: z.object({
     links: z.array(linkSchema),

@@ -1,0 +1,21 @@
+{
+  "homeSlug": "landing",
+  "entries": [
+    {
+      "slug": "landing",
+      "parentSlug": null
+    },
+    {
+      "slug": "about",
+      "parentSlug": null
+    },
+    {
+      "slug": "team",
+      "parentSlug": "about"
+    },
+    {
+      "slug": "contact",
+      "parentSlug": null
+    }
+  ]
+}

@@ -43,8 +43,14 @@ export function getTheme(): Theme {
   return readJson("theme.json", (d) => themeSchema.parse(d));
 }
 
+/**
+ * `pageTree` is editor-only metadata the site never renders, so it is dropped
+ * unvalidated: a malformed or newer tree must not break the public build.
+ */
+const siteNavigationSchema = navigationSchema.omit({ pageTree: true });
+
 export function getNavigation(): Navigation {
-  return readJson("navigation.json", (d) => navigationSchema.parse(d));
+  return readJson("navigation.json", (d) => siteNavigationSchema.parse(d));
 }
 
 const PAGES_DIR = path.join(CONTENT_DIR, "pages");
