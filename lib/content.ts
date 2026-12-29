@@ -1,9 +1,9 @@
 import "server-only";
 import fs from "node:fs";
 import path from "node:path";
-import matter from "gray-matter";
 import { validatePageDocument } from "./blocks/validate";
 import type { PageDocument } from "./blocks/schema";
+import { parsePosts } from "./front-matter";
 import {
   navigationSchema,
   postFrontmatterSchema,
@@ -94,13 +94,16 @@ function readingTime(text: string): number {
 
 export function getAllPosts(): Post[] {
   if (!fs.existsSync(POSTS_DIR)) return [];
-  return fs
+  const files = fs
     .readdirSync(POSTS_DIR)
     .filter((f) => f.endsWith(".md"))
-    .map((file) => {
-      const slug = file.replace(/\.md$/, "");
-      const raw = fs.readFileSync(path.join(POSTS_DIR, file), "utf8");
-      const { data, content } = matter(raw);
+    .map((file) => ({
+      slug: file.replace(/\.md$/, ""),
+      path: `content/posts/${file}`,
+      raw: fs.readFileSync(path.join(POSTS_DIR, file), "utf8"),
+    }));
+  return parsePosts(files)
+    .map(({ slug, data, content }) => {
       const frontmatter = postFrontmatterSchema.parse(data);
       return { ...frontmatter, slug, content, readingTime: readingTime(content) };
     })

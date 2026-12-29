@@ -26,7 +26,7 @@ truth, a dashboard can generate editing forms from them automatically.
 | `content/theme.json` | Colors (light/dark), fonts, radius |
 | `content/navigation.json` | Header & footer links |
 | `content/pages/*.json` | The ordered list of **sections** that make up a page |
-| `content/posts/*.md` | Blog posts (Markdown + frontmatter) |
+| `content/posts/*.md` | Blog posts (Markdown + YAML frontmatter) |
 
 ### Theme engine
 
@@ -74,6 +74,27 @@ Reorder, remove, or duplicate sections by editing the array — no code.
 | `npm run start` | Serve the production build |
 | `npm run lint` | Lint |
 | `npm run typecheck` | Type-check without emitting |
+| `npm test` | Run the tests (Node 22.18 or newer) |
+
+## Updating an existing site
+
+Post front matter must be YAML. If any post uses another format, the build stops
+and lists every file to change. Before you update a site that is already built
+from this template, check the first line of each post:
+
+```bash
+head -n 1 content/posts/*.md
+```
+
+Each first line should be `---` (`---yaml` and `---yml` also work). If a post
+shows anything else after `---`, rewrite its front matter as YAML first:
+
+```markdown
+---
+title: "My post"
+date: "2026-01-01"
+---
+```
 
 ## License
 
