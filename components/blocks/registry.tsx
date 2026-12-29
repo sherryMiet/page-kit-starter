@@ -14,6 +14,8 @@ import { PostList } from "./PostList";
 
 export type BlockComponentProps = {
   node: BlockNode;
+  /** Page being rendered, for build warnings. */
+  pageSlug: string;
   children?: ReactNode;
 };
 

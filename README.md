@@ -78,8 +78,8 @@ Reorder, remove, or duplicate sections by editing the array — no code.
 
 ## Updating an existing site
 
-Post front matter must be YAML. If any post uses another format, the build stops
-and lists every file to change. Before you update a site that is already built
+Post front matter must be YAML. If any post uses another format or has a YAML
+mistake, the build stops and lists every file to change. Before you update a site that is already built
 from this template, check the first line of each post:
 
 ```bash
@@ -94,6 +94,30 @@ shows anything else after `---`, rewrite its front matter as YAML first:
 title: "My post"
 date: "2026-01-01"
 ---
+```
+
+Colors, fonts and the radius in `content/theme.json` must each be one plain CSS
+value. Hex colors, color names, `rgb()`, `oklch()`, `var()`, `calc()` and your own
+font names all keep working. A value the site can't use is replaced with this
+template's default, so the site may look different after the update. This applies
+to values that contain any of these:
+
+- `;`, except a single one at the end, which is dropped (`#fff;` becomes `#fff`)
+- `:` `{` `}` `<` `>` `@`, `\`, or `!` other than `!important`
+- a CSS comment
+- a quote or bracket that is never closed
+- `url()` or another function that isn't for colors or sizes
+
+The same goes for a section's background color. A background image must be one
+path or web address; without quotes around it, it can't contain spaces, quotes,
+brackets or `\`. A section value the site can't use is left out.
+
+To check, run `npm run build` after updating and look for lines like these.
+The build does not stop:
+
+```
+[content] content/theme.json — colors.light.primary: not a plain CSS value, using the default
+[blocks] background.imageSrc is not a plain value, leaving it out (id=hero, page=landing)
 ```
 
 ## License

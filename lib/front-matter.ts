@@ -19,22 +19,46 @@ function isOtherLanguage(raw: string): boolean {
   return name !== "" && !["yaml", "yml"].includes(name.toLowerCase());
 }
 
+/** "content/posts/a.md (near line 3)" for a YAML mistake; the parser's own message quotes the file. */
+function withLine(path: string, error: unknown): string {
+  // The parser counts from 0, starting at the opening "---" line.
+  const line = (error as { mark?: { line?: number } }).mark?.line;
+  return line === undefined ? path : `${path} (near line ${line + 1})`;
+}
+
 /**
  * Split each post into front matter and body. Throws once with every post
- * whose front matter is not YAML, so they can all be fixed in one go.
+ * whose front matter can't be read, so they can all be fixed in one go. The
+ * message names the files and never quotes them.
  */
 export function parsePosts<T extends { path: string; raw: string }>(
   files: T[],
 ): (T & { data: unknown; content: string })[] {
-  const rejected = files.filter((file) => isOtherLanguage(file.raw));
-  if (rejected.length > 0) {
-    const lines = rejected.map((file) => `  - ${file.path}`);
-    throw new Error(
-      `Post front matter must be YAML. Change the front matter of these files to YAML:\n${lines.join("\n")}`,
-    );
+  const notYaml: string[] = [];
+  const invalid: string[] = [];
+  const posts: (T & { data: unknown; content: string })[] = [];
+  for (const file of files) {
+    if (isOtherLanguage(file.raw)) {
+      notYaml.push(file.path);
+      continue;
+    }
+    try {
+      // Passing options skips the package's cache, which keeps a file whose
+      // YAML failed as one without any data.
+      const { data, content } = matter(file.raw, {});
+      posts.push({ ...file, data, content });
+    } catch (error) {
+      invalid.push(withLine(file.path, error));
+    }
   }
-  return files.map((file) => {
-    const { data, content } = matter(file.raw);
-    return { ...file, data, content };
-  });
+  const problems = [
+    ["Post front matter must be YAML. Change the front matter of these files to YAML:", notYaml],
+    ["Post front matter has a YAML mistake. Fix it in these files:", invalid],
+  ] as const;
+  const message = problems
+    .filter(([, paths]) => paths.length > 0)
+    .map(([title, paths]) => [title, ...paths.map((path) => `  - ${path}`)].join("\n"))
+    .join("\n");
+  if (message) throw new Error(message);
+  return posts;
 }
