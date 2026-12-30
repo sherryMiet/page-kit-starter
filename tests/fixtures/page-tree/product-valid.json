@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "slug": "products",
+  "title": "Products",
+  "blocks": [
+    {
+      "id": "product-test",
+      "type": "product-card",
+      "props": {
+        "name": "User supplied product",
+        "price": "NT$ 1200",
+        "image": "https://example.test/item.png",
+        "alt": "Complete product",
+        "purchaseUrl": "https://example.test/buy",
+        "buttonLabel": "View product"
+      },
+      "children": []
+    }
+  ]
+}

@@ -77,7 +77,23 @@ export const MAX_BLOCK_DEPTH = 8;
 
 export const LAYOUT_BLOCK_TYPES = ["section", "row", "column"] as const;
 
+/** Only explicit HTTPS links without credentials, whitespace or URL parser repairs. */
+export function safePurchaseUrl(value: unknown): string | undefined {
+  if (typeof value !== "string" || !/^https:\/\//.test(value) || /[\s\\\u0000-\u001f\u007f]/.test(value)) return undefined;
+  try {
+    const url = new URL(value);
+    return url.protocol === "https:" && url.hostname && !url.username && !url.password ? url.href : undefined;
+  } catch { return undefined; }
+}
+
+export function safeProductImage(value: unknown): string | undefined {
+  if (typeof value !== "string") return undefined;
+  if (/^\/assets\/[a-zA-Z0-9_./-]+$/.test(value) && !value.includes("..")) return value;
+  return safePurchaseUrl(value);
+}
+
 export const CONTENT_BLOCK_TYPES = [
+  "product-card",
   "heading",
   "text",
   "image",
@@ -146,6 +162,14 @@ export const blockPropsRegistry: Record<string, z.ZodTypeAny> = {
       align: z.enum(["left", "center", "right"]).optional()
     })
     .strict(),
+  "product-card": z.object({
+    name: z.string().max(200),
+    price: z.string().max(100),
+    image: z.string().refine(v => v === "" || Boolean(safeProductImage(v)), "Use HTTPS or an uploaded asset"),
+    alt: z.string().max(300),
+    purchaseUrl: z.string().refine(v => v === "" || Boolean(safePurchaseUrl(v)), "Use an HTTPS purchase URL without credentials"),
+    buttonLabel: z.string().min(1).max(100)
+  }).strict(),
   divider: z.object({}).strict(),
   spacer: z
     .object({

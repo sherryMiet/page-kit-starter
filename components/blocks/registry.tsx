@@ -5,6 +5,7 @@ import { Row } from "./Row";
 import { Column } from "./Column";
 import { Heading } from "./Heading";
 import { Text } from "./Text";
+import { ProductCard } from "./ProductCard";
 import { Image } from "./Image";
 import { Button } from "./Button";
 import { Divider } from "./Divider";
@@ -31,6 +32,7 @@ export const blockRegistry: Record<string, ComponentType<BlockComponentProps>> =
   heading: Heading,
   text: Text,
   image: Image,
+  "product-card": ProductCard,
   button: Button,
   divider: Divider,
   spacer: Spacer,
